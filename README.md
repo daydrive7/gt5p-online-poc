@@ -14,8 +14,7 @@ The sample discovery lists advertise three regions: Americas (`us`), Europe (`eu
 - EU Spec II physical copy, without the Spec III upgrade
 - EU Spec III digital copy (previous testing)
 - EU Spec III physical copy (tested in RPCS3)
-
-Online races remain untested. GT-TV playback and My Page weather/calendar display still need in-game verification on the updated build.
+-# (only for EU Spec III physical) Online races remain untested. GT-TV playback still need in-game verification on the updated build.
 
 ## Run locally
 
