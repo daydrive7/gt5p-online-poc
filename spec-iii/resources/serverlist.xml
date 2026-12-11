@@ -3,6 +3,8 @@
   <server>
     <name>gt5p</name>
     <option key="online.gttv.enable" value="0" />
-    <option key="online.gtnews.enable" value="0" />
+    <option key="online.gtnews.enable" value="1" />
+    <option key="online.onlinearcade.enable" value="1" />
+    <option key="online.timetrial.enable" value="1" />
   </server>
 </servers>

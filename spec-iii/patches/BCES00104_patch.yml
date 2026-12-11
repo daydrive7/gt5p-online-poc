@@ -1,0 +1,21 @@
+Version: 1.2
+
+PPU-46dec56fe6a9fa66c2a73d99d5335aaa5ac7e68b:
+  "Spec III disc local server":
+    Games:
+      "GRAN TURISMO 5 Prologue":
+        BCES00104: ["01.00"]
+    Patch Version: 1.0
+    Notes: "EU disc VERSION=03.00. Redirects the EMAIN.SELF Grim URL to the local Spec III server."
+    Patch:
+      - [cutf8, 0x0113C2B0, "http://127.0.0.1:8181"]
+
+PPU-9987e451d41a3d7523637e35598405ac8185022e:
+  "Spec III disc local server (installed game data)":
+    Games:
+      "GRAN TURISMO 5 Prologue":
+        BCES00104: ["01.00"]
+    Patch Version: 1.0
+    Notes: "Redirects EMAIN.SELF when the EU Spec III disc boots from installed game data."
+    Patch:
+      - [cutf8, 0x0113BC30, "http://127.0.0.1:8181"]

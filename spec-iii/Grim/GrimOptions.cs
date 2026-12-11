@@ -20,6 +20,8 @@ public sealed class ServerOptions
     public int HttpsPort { get; set; } = 443;
     public int ExtraHttpPort { get; set; } = 8080;
     public string LogDir { get; set; } = "logs";
+    public bool DetailedHttpLogging { get; set; }
+    public string[] HttpLogPathPrefixes { get; set; } = [];
     public string ResourcesDir { get; set; } = "resources";
     public bool FreshXmlResponses { get; set; }
     public int GracefulSocketCloseSeconds { get; set; }

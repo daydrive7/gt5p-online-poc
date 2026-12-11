@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Gt5pOnlineServer.Data;
 using Gt5pOnlineServer.Grim;
 using Gt5pOnlineServer.Services;
@@ -104,6 +105,13 @@ var Mime = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 };
 
 var app = builder.Build();
+var httpLogPrefixes = opts.Server.HttpLogPathPrefixes
+    .Where(prefix => !string.IsNullOrWhiteSpace(prefix))
+    .Select(prefix => new PathString("/" + prefix.Trim().Trim('/')))
+    .ToArray();
+
+bool LogHttpPath(PathString path) => httpLogPrefixes.Length == 0 ||
+    httpLogPrefixes.Any(prefix => prefix == "/" || path.StartsWithSegments(prefix));
 
 app.Use(async (ctx, next) =>
 {
@@ -135,8 +143,16 @@ app.Use(async (ctx, next) =>
     {
         sw.Stop();
         ctx.Response.Body = origBody;
-        flog.LogResponse(ctx.Response.StatusCode, ctx.Response.ContentType ?? "",
-            responseCounter.BytesWritten, note ?? "");
+        var status = note is not null && !ctx.Response.HasStarted
+            ? StatusCodes.Status500InternalServerError : ctx.Response.StatusCode;
+        var logPath = LogHttpPath(ctx.Request.Path);
+        if (note is not null || status >= 400 || logPath)
+        {
+            if (opts.Server.DetailedHttpLogging && logPath)
+                flog.LogResponse(status, ctx.Response.ContentType ?? "", responseCounter.BytesWritten, note ?? "");
+            else
+                flog.Log($"{ctx.Request.Method} {ctx.Request.Path} -> {status} ({responseCounter.BytesWritten}B, {sw.ElapsedMilliseconds}ms){(note is null ? "" : " " + note)}");
+        }
         store.Add(ctx.Request.Method, rawTarget, clientIp, headers, reqBody,
             ctx.Response.StatusCode, ctx.Response.ContentType ?? "",
             responseCounter.BytesWritten, sw.Elapsed.TotalMilliseconds, note);
@@ -324,6 +340,8 @@ async Task LogReq(HttpRequest req)
 {
     var body = req.Method == "POST" ? await ReadBodyAsync(req) : null;
     req.HttpContext.Items["body"] = body;
+    if (!opts.Server.DetailedHttpLogging || !LogHttpPath(req.Path))
+        return;
     var headers = req.Headers.ToDictionary(h => h.Key, h => h.Value.ToString()) as IDictionary<string, string>;
     var hdrs = new HeaderDictionary();
     foreach (var (k, v) in headers) hdrs[k] = v;
@@ -345,6 +363,18 @@ bool MaintenanceBlock(HttpRequest req)
 }
 
 // bootstrap
+IResult SharedSpecIiiServerList(HttpRequest req)
+{
+    var shared = Path.Combine(resDir, "serverlist.xml");
+    var servers = File.Exists(shared) ? XElement.Load(shared) : null;
+    if (servers?.Elements("server").Any(server => (string?)server.Element("name") == "grim_http") == true)
+        return SendResFile(shared);
+
+    DisableCache(req);
+    var http = new UriBuilder(Uri.UriSchemeHttp, opts.Server.HostIp, opts.Server.HttpPort).Uri;
+    return Xml(GrimXml.SpecIiiServerList(http, opts.Grim, opts.Server.WeatherEnabled, servers));
+}
+
 app.MapGet("/init/regionlist.xml", async (HttpRequest req) =>
 {
     await LogReq(req);
@@ -355,9 +385,8 @@ app.MapGet("/init/{region}/serverlist.xml", async (HttpRequest req, string regio
 {
     await LogReq(req);
     if (MaintenanceBlock(req)) return Xml(GrimXml.Maintenance(opts.Grim.MaintenanceMessage));
-    flog.Log($"    serverlist requested for region '{region}'");
     var custom = Path.Combine(resDir, $"serverlist_{region}.xml");
-    return SendResFile(File.Exists(custom) ? custom : Path.Combine(resDir, "serverlist.xml"));
+    return File.Exists(custom) ? SendResFile(custom) : SharedSpecIiiServerList(req);
 });
 app.MapGet("/data2/init/{region}/serverlist2_{locale}.xml", async (HttpRequest req, string region, string locale) =>
 {
@@ -367,8 +396,18 @@ app.MapGet("/data2/init/{region}/serverlist2_{locale}.xml", async (HttpRequest r
     if (canonical is null) return Xml(GrimXml.Decline("unknown locale"), 404);
     var directory = Path.Combine(resDir, "data2", "init", region);
     var localized = Path.Combine(directory, $"serverlist2_{canonical}.xml");
-    return SendResFile(File.Exists(localized) ? localized : Path.Combine(directory, "serverlist2_gb.xml"));
+    if (File.Exists(localized)) return SendResFile(localized);
+    var english = Path.Combine(directory, "serverlist2_gb.xml");
+    if (File.Exists(english)) return SendResFile(english);
+
+    return SharedSpecIiiServerList(req);
 });
+
+// Exact resource files take precedence. These empty catalogs match the stock
+// response shape when the server has no time options, stages, or assets.
+app.MapGet("/init/{region}/timeoption.xml", () => Xml("<timeoption />"));
+app.MapGet("/stage/{region}/{locale}/stage_root.xml", () => Xml("<stages />"));
+app.MapGet("/asset/{region}/{locale}/asset_root.xml", () => Xml("<assets />"));
 
 // login
 async Task<IResult> Login(HttpRequest req, string pfs, GrimStore store)
@@ -468,6 +507,16 @@ app.MapGet("/news/common/{a}/{b}.jpg", async (HttpRequest req, string a, string 
 });
 
 // events
+app.MapGet("/event/{region}/{locale}/{file}.xml", async (HttpRequest req, string file) =>
+{
+    await LogReq(req);
+    if (file == "event_root")
+        return SendResFile(Path.Combine(resDir, "event", "event_root.xml"));
+    if (!Regex.IsMatch(file, @"\Aevent_(?:l)?[0-9]+\z"))
+        return Xml(GrimXml.Decline("unknown event resource"), 404);
+    return SendResFile(Path.Combine(resDir, "event", "native", $"{file}.xml"));
+});
+
 app.MapGet("/event/{server}/event_list.xml", async (HttpRequest req, string server) =>
 {
     await LogReq(req);
@@ -513,6 +562,9 @@ app.MapGet("/data2/{kind}/{srv}/{region}/{fname}", async (HttpRequest req, strin
         var catalog = Path.Combine(resDir, "data2", "tv", "eu", locale, $"tv2_{locale}_{suffix}.xml");
         if (File.Exists(catalog)) return SendResFile(catalog);
         var original = Path.Combine(resDir, "tv", "speciii", $"tv_{locale}_{suffix}.xml");
+        if (!File.Exists(original) && suffix.StartsWith("l_", StringComparison.Ordinal) &&
+            File.Exists(Path.Combine(resDir, "tv", $"tv_{suffix}.xml")))
+            return Xml("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<tv_list />\n");
         return SendResFile(original);
     }
     var direct = Path.Combine(resDir, kind, fname);

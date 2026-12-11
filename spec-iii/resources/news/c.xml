@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<news_categories>
+  <news_category>
+    <news_category_id1>1</news_category_id1>
+    <news_category_id2>1</news_category_id2>
+    <news_category_id3>0</news_category_id3>
+    <news_category_name>News</news_category_name>
+  </news_category>
+</news_categories>

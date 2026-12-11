@@ -56,7 +56,8 @@ public sealed class WeatherFeed : BackgroundService
 
     public string RootXml()
     {
-        return new XElement("categories", cities.Select(city => new XElement("category",
+        var availableIds = Volatile.Read(ref readings).Select(reading => reading.Id).ToHashSet();
+        return new XElement("categories", cities.Where(city => availableIds.Contains(city.Id)).Select(city => new XElement("category",
             new XAttribute("id1", city.Id),
             new XAttribute("id2", 0),
             new XAttribute("name", city.Name)))).ToString();

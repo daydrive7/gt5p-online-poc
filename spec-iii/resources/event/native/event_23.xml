@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<event>
+  <event_id>23</event_id>
+  <begin_date>2026-10-27T00:00:00Z</begin_date>
+  <end_date>2026-12-31T23:59:59Z</end_date>
+  <flyer_id>0</flyer_id>
+  <category_id>3</category_id>
+  <class_id>0</class_id>
+  <level_id>0</level_id>
+  <ranking_board_id>1073741847</ranking_board_id>
+  <event_name>Suzuka East - Integra Time Trial</event_name>
+  <online_type>5</online_type>
+  <new>1</new>
+  <lap>0</lap>
+  <max_entry>1</max_entry>
+  <penalty_level>0</penalty_level>
+  <penalty_condition>0</penalty_condition>
+  <disable_collision>0</disable_collision>
+  <course_code>97</course_code>
+  <start_type>3</start_type>
+  <simulation_type>0</simulation_type>
+  <tire_regulation>0</tire_regulation>
+  <msec_to_start>30000</msec_to_start>
+  <msec_to_finish>60000</msec_to_finish>
+  <boost_level>0</boost_level>
+  <fast_restrain_max>0</fast_restrain_max>
+  <fast_restrain_t1>0</fast_restrain_t1>
+  <fast_restrain_t2>0</fast_restrain_t2>
+  <slow_boost_max>0</slow_boost_max>
+  <slow_boost_t1>0</slow_boost_t1>
+  <slow_boost_t2>0</slow_boost_t2>
+  <class_name>Honda Integra Type R '04</class_name>
+  <level_name>All drivers</level_name>
+  <comment>Honda Integra Type R '04 only. Suzuka East. Entry closes at 23:59:59 Warsaw time on 27 October 2026.</comment>
+  <car code="1295" />
+</event>
