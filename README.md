@@ -12,8 +12,8 @@ The sample discovery lists advertise three regions: Americas (`us`), Europe (`eu
 ## Tested game editions
 
 - EU Spec II physical copy, without the Spec III upgrade
-- EU Spec III digital copy (previous testing)
-- EU Spec III physical copy (tested in RPCS3)
+- EU Spec III digital copy
+- EU Spec III physical copy (RPCS3)
 
 (only for EU Spec III physical) Online races remain untested. GT-TV playback still need in-game verification on the updated build.
 
