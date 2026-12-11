@@ -15,7 +15,7 @@ The sample discovery lists advertise three regions: Americas (`us`), Europe (`eu
 - EU Spec III digital copy
 - EU Spec III physical copy (RPCS3)
 
-(only for EU Spec III physical) Online races remain untested. GT-TV playback still need in-game verification on the updated build.
+(only for EU Spec III physical) Online races remain untested, GT-TV softlocked
 
 ## Run locally
 
